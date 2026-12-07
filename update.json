@@ -1,0 +1,7 @@
+{
+  "version": "0.5.0",
+  "download_url": "https://github.com/antonviet/aismw-connector/releases/download/v0.5.0/aismw-connector.zip",
+  "requires": "5.6",
+  "requires_php": "7.4",
+  "changelog": "<ul><li>Tự cập nhật: WordPress báo \"Có bản cập nhật\" khi có bản mới (có thể bật Tự động cập nhật).</li></ul>"
+}
