@@ -1,0 +1,36 @@
+# Publishes aismw-connector.zip as release v<version> when update.json announces a version not released yet.
+# WordPress sites with AISMW Connector read update.json and install the zip from this release.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [update.json, "aismw-connector/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check versions
+        id: v
+        run: |
+          set -euo pipefail
+          V=$(python3 -c "import json;print(json.load(open('update.json'))['version'])")
+          P=$(sed -n 's/^ \* Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' aismw-connector/aismw-connector.php)
+          test "$V" = "$P" || { echo "update.json ($V) and plugin header ($P) differ"; exit 1; }
+          URL=$(python3 -c "import json;print(json.load(open('update.json'))['download_url'])")
+          test "$URL" = "https://github.com/${GITHUB_REPOSITORY}/releases/download/v$V/aismw-connector.zip"
+          php -l aismw-connector/aismw-connector.php
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V already released"; exit 0; fi
+          zip -r aismw-connector.zip aismw-connector
+          NOTES=$(python3 -c "import json,re;print(re.sub('<[^>]+>',' ',json.load(open('update.json')).get('changelog','')).strip())")
+          gh release create "v$V" aismw-connector.zip --title "AISMW Connector $V" --notes "${NOTES:-AISMW Connector $V}"
